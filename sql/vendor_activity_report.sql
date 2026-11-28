@@ -23,6 +23,9 @@
                            (COLL_LEVEL_3_CD). Default 'FN' (Dentistry).
      vend_id   VARCHAR2  - optional single-vendor filter (T_VEND.VEND_ID).
                            NULL = all vendors.
+     include_txt CHAR(1) - 'Y' fills LINE_ITEM_DOC_TEXT / INV_HDR_DOC_TEXT
+                           from T_POST_DOC_TXT (slow LISTAGG). DEFAULT 'N':
+                           the columns stay in the output but are NULL.
 
    Notes / caveats:
      - Amount columns live at three levels: invoice line item, FOAP
@@ -46,7 +49,10 @@ WITH params AS (
         ADD_MONTHS(TRUNC(SYSDATE), -24) AS start_dt,  -- past 2 years
         CAST(NULL AS DATE)          AS end_dt,     -- e.g. DATE '2025-06-30'
         'FN'                        AS coll_cd,    -- college code (Dentistry)
-        CAST(NULL AS VARCHAR2(30))  AS vend_id     -- e.g. '123456789'
+        CAST(NULL AS VARCHAR2(30))  AS vend_id,    -- e.g. '123456789'
+        'N'                         AS include_txt -- 'Y' = fill the two
+                                                   -- *_DOC_TEXT columns
+                                                   -- (slower); 'N' = skip
     FROM dual
 ),
 pay AS (
@@ -117,7 +123,8 @@ doc_txt AS (
     CROSS JOIN params prm
     LEFT JOIN T_VEND tv
           ON  tv.EDW_PARTY_ID = tinv.INV_VCHR_VEND_EDW_PARTY_ID
-    WHERE pdt.POST_DOC_CLAUSE_NBR IS NULL
+    WHERE prm.include_txt = 'Y'   -- 'N' in params skips this whole lookup
+      AND pdt.POST_DOC_CLAUSE_NBR IS NULL
       AND ( prm.start_dt IS NULL OR tinv.INV_VCHR_DT >= prm.start_dt )
       AND ( prm.end_dt   IS NULL OR tinv.INV_VCHR_DT <  prm.end_dt + 1 )
       /* vendor filter pushed down so a single-vendor run stays small */

@@ -31,6 +31,7 @@
 | `end_dt` | DATE | Invoices on/before this date (inclusive of the full day). `NULL` = no upper bound. |
 | `coll_cd` | VARCHAR2 | College code from the Org hierarchy (`COLL_LEVEL_3_CD`). **Default `'FN'` (Dentistry).** |
 | `vend_id` | VARCHAR2 | Optional single vendor (`T_VEND.VEND_ID`). `NULL` = all vendors. Detail query only. |
+| `include_txt` | CHAR(1) | `'Y'` fills `LINE_ITEM_DOC_TEXT` / `INV_HDR_DOC_TEXT` (slow text aggregation). **Default `'N'`:** the columns are still returned but empty, so existing pivots/queries don't break. Detail query only. |
 
 - **Performance choices baked in:** the payment CTE only aggregates checks for invoices inside the date window, and there is no final `ORDER BY` (Excel/Power BI sort locally; add one back for flat-file exports).
 - In Power Query you can also wire these to workbook/report parameters by splicing the values into the query text (e.g. `"... CAST(" & StartDateText & " AS DATE) AS start_dt ..."`).
